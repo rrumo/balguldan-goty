@@ -1,0 +1,29 @@
+name: Deploy to Azure Storage Static Website
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Stage static site files
+        run: |
+          mkdir -p /tmp/site
+          rsync -av --exclude='.git' --exclude='.github' ./ /tmp/site/
+
+      - name: Upload to Azure Storage ($web)
+        env:
+          AZURE_STORAGE_CONNECTION_STRING: ${{ secrets.AZURE_STORAGE_CONNECTION_STRING }}
+        run: |
+          az storage blob upload-batch \
+            --destination '$web' \
+            --source /tmp/site \
+            --overwrite \
+            --only-show-errors
